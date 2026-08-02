@@ -1,3 +1,4 @@
+import Link from "next/link";
 export default function Home() {
   return (
     <main className="min-h-screen bg-slate-950 text-white">
@@ -9,9 +10,12 @@ export default function Home() {
             Log in
           </button>
 
-          <button className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-950">
-            Get started
-          </button>
+          <Link
+  href="/generate"
+  className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-950"
+>
+  Get started
+</Link>
         </div>
       </nav>
 
@@ -30,14 +34,17 @@ export default function Home() {
         </p>
 
         <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-          <button className="rounded-2xl bg-violet-500 px-7 py-4 font-semibold hover:bg-violet-400">
-            Start creating
-          </button>
+  <Link
+    href="/generate"
+    className="rounded-2xl bg-violet-500 px-7 py-4 font-semibold hover:bg-violet-400"
+  >
+    Start creating
+  </Link>
 
-          <button className="rounded-2xl border border-slate-700 px-7 py-4 font-semibold hover:bg-slate-900">
-            View demo
-          </button>
-        </div>
+  <button className="rounded-2xl border border-slate-700 px-7 py-4 font-semibold hover:bg-slate-800">
+    View demo
+  </button>
+</div>
 
         <div className="mt-20 grid w-full gap-5 md:grid-cols-3">
           {[

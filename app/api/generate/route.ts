@@ -8,8 +8,10 @@ type GenerateRequest = {
   subject?: string;
   grade?: string;
   topic?: string;
-  country?: string;
-  materialType?: string;
+  curriculum?: string;
+  duration?: string;
+  language?: string;
+  type?: string;
 };
 
 export async function POST(request: Request) {
@@ -19,50 +21,133 @@ export async function POST(request: Request) {
     const subject = body.subject?.trim();
     const grade = body.grade?.trim();
     const topic = body.topic?.trim();
-    const country = body.country?.trim();
-    const materialType = body.materialType?.trim();
+    const curriculum = body.curriculum?.trim();
+    const duration = body.duration?.trim();
+    const language = body.language?.trim();
 
-    if (!subject || !grade || !topic || !country || !materialType) {
+    if (
+      !subject ||
+      !grade ||
+      !topic ||
+      !curriculum ||
+      !duration ||
+      !language
+    ) {
       return Response.json(
-        { error: "Required information is missing." },
-        { status: 400 }
+        {
+          error: "Please complete all required fields.",
+        },
+        {
+          status: 400,
+        }
       );
     }
 
     const prompt = `
-Create a high-quality ${materialType} for a teacher.
+Create a complete professional lesson plan.
 
 Subject: ${subject}
 Grade: ${grade}
 Topic: ${topic}
-Country or curriculum: ${country}
+Curriculum: ${curriculum}
+Duration: ${duration} minutes
+Output language: ${language}
 
 Requirements:
-- Make it appropriate for the specified grade.
-- Align it as closely as possible with the selected country or curriculum.
-- Use clear headings and structured sections.
-- Include learning objectives.
-- Include teacher instructions.
-- Include student activities.
-- Include assessment or answer guidance where appropriate.
-- Clearly state any curriculum assumptions.
-- Write the material in English.
+- Make the content developmentally appropriate for the grade.
+- Align the lesson with the selected curriculum.
+- Clearly state assumptions if curriculum details are uncertain.
+- Keep activities realistic for the selected duration.
+- Produce practical teacher-ready content.
+- Return only valid JSON.
 `;
 
     const response = await openai.responses.create({
       model: "gpt-5",
       input: prompt,
+      text: {
+        format: {
+          type: "json_schema",
+          name: "lesson_plan",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              title: {
+                type: "string",
+              },
+              learningObjectives: {
+                type: "array",
+                items: {
+                  type: "string",
+                },
+              },
+              materials: {
+                type: "array",
+                items: {
+                  type: "string",
+                },
+              },
+              warmUp: {
+                type: "string",
+              },
+              mainActivity: {
+                type: "string",
+              },
+              guidedPractice: {
+                type: "string",
+              },
+              independentPractice: {
+                type: "string",
+              },
+              assessment: {
+                type: "string",
+              },
+              homework: {
+                type: "string",
+              },
+              differentiation: {
+                type: "string",
+              },
+              reflection: {
+                type: "string",
+              },
+            },
+            required: [
+              "title",
+              "learningObjectives",
+              "materials",
+              "warmUp",
+              "mainActivity",
+              "guidedPractice",
+              "independentPractice",
+              "assessment",
+              "homework",
+              "differentiation",
+              "reflection",
+            ],
+            additionalProperties: false,
+          },
+        },
+      },
     });
+
+    const result = JSON.parse(response.output_text);
 
     return Response.json({
-      result: response.output_text,
+      result,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Lesson generation error:", error);
 
     return Response.json(
-      { error: "The material could not be generated." },
-      { status: 500 }
+      {
+        error:
+          "The lesson plan could not be generated. Please try again.",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }
