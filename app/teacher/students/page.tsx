@@ -29,7 +29,7 @@ export default function TeacherStudentsPage() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-
+console.log("CURRENT USER ID:", user?.id);
       if (!user) {
         throw new Error("Please sign in as a teacher.");
       }

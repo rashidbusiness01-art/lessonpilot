@@ -151,6 +151,12 @@ export default function MyLessonsPage() {
 
           <div className="flex gap-3">
             <Link
+  href="/teacher/dashboard"
+  className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold transition hover:bg-white/10"
+>
+  ← Teacher Dashboard
+</Link>
+            <Link
               href="/teacher"
               className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
             >
