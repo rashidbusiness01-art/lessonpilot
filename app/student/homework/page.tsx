@@ -1,104 +1,68 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { supabase } from "../../lib/supabase";
+
+type Assignment = {
+  id: string;
+  title: string;
+  description: string | null;
+  status: string;
+  created_at: string;
+};
 
 export default function StudentHomeworkPage() {
-  const [subject, setSubject] = useState("General");
-  const [grade, setGrade] = useState("Grade 7");
-  const [language, setLanguage] = useState("English");
-  const [question, setQuestion] = useState("");
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const [answer, setAnswer] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  useEffect(() => {
+    loadAssignments();
+  }, []);
 
-  async function askHomework(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function loadAssignments() {
+    const { data } = await supabase
+      .from("assignments")
+      .select("*")
+      .order("created_at", { ascending: false });
 
-    setLoading(true);
-    setError("");
-    setAnswer("");
+    setAssignments(data || []);
+    setLoading(false);
+  }
 
-    try {
-      const response = await fetch("/api/homework", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          subject,
-          grade,
-          language,
-          question,
-          helpMode: "Step-by-step guidance",
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error);
-      }
-
-      setAnswer(data.answer);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
-    } finally {
-      setLoading(false);
-    }
+  if (loading) {
+    return (
+      <div className="p-6 text-white">
+        Loading...
+      </div>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white p-8">
-      <h1 className="text-3xl font-bold">Homework Helper</h1>
+    <div className="p-6 text-white">
+      <h1 className="text-3xl font-bold mb-6">Homework</h1>
 
-      <form onSubmit={askHomework} className="mt-8 space-y-4">
+      <div className="space-y-4">
+        {assignments.map((assignment) => (
+          <Link
+            key={assignment.id}
+            href={`/student/homework/${assignment.id}`}
+            className="block rounded-xl bg-slate-800 p-5 hover:bg-slate-700"
+          >
+            <h2 className="text-xl font-semibold">
+              {assignment.title}
+            </h2>
 
-        <input
-          value={subject}
-          onChange={(e)=>setSubject(e.target.value)}
-          placeholder="Subject"
-          className="w-full rounded-xl bg-slate-900 p-3"
-        />
+            <p className="text-gray-400 mt-2">
+             {assignment.description || "No description"}
+            </p>
 
-        <input
-          value={grade}
-          onChange={(e)=>setGrade(e.target.value)}
-          placeholder="Grade"
-          className="w-full rounded-xl bg-slate-900 p-3"
-        />
-
-        <textarea
-          rows={8}
-          value={question}
-          onChange={(e)=>setQuestion(e.target.value)}
-          placeholder="Paste your homework here..."
-          className="w-full rounded-xl bg-slate-900 p-3"
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-xl bg-cyan-600 px-6 py-3"
-        >
-          {loading ? "Thinking..." : "Help Me"}
-        </button>
-
-      </form>
-
-      {error && (
-        <p className="mt-6 text-red-400">{error}</p>
-      )}
-
-      {answer && (
-        <div className="mt-8 whitespace-pre-wrap rounded-2xl bg-slate-900 p-6">
-          {answer}
-        </div>
-      )}
-    </main>
+            <p className="mt-3 text-sm text-cyan-400">
+              {assignment.status}
+            </p>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
