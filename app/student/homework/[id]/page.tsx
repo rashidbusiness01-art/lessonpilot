@@ -14,6 +14,7 @@ type Assignment = {
 export default function StudentHomeworkDetailPage() {
   const params = useParams();
   const id = params.id as string;
+const [submission, setSubmission] = useState<any>(null);
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
 const [answer, setAnswer] = useState("");
@@ -93,6 +94,23 @@ async function submitHomework() {
       .single();
 
     setAssignment(data);
+    const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+if (user) {
+  const { data: submission } = await supabase
+    .from("assignment_submissions")
+    .select("*")
+    .eq("assignment_id", id)
+    .eq("student_id", user.id)
+    .maybeSingle();
+
+  if (submission) {
+    setSubmission(submission);
+    setAnswer(submission.submission_text ?? "");
+  }
+}
   }
 
   if (!assignment) {
@@ -131,7 +149,19 @@ return (
           className="w-full rounded-lg border border-slate-700 bg-slate-900 p-4 text-white"
           placeholder="Write your homework here..."
         />
+{submission?.grade !== null && submission?.grade !== undefined && (
+  <div className="mt-6 rounded-lg border p-4">
+    <h3 className="text-lg font-semibold">Teacher Review</h3>
 
+    <p className="mt-2">
+      <strong>Grade:</strong> {submission.grade}/100
+    </p>
+
+    <p className="mt-2">
+      <strong>Feedback:</strong> {submission.feedback || "No feedback"}
+    </p>
+  </div>
+)}
         <button
           type="button"
           onClick={submitHomework}

@@ -99,9 +99,11 @@ export default function TeacherQuizResultPage() {
         throw attemptError;
       }
 
-      if (!quizAttempt) {
-        throw new Error("Quiz result was not found.");
-      }
+     if (!quizAttempt) {
+  setError("Quiz result was not found.");
+  setLoading(false);
+  return;
+}
 
       const typedAttempt = quizAttempt as QuizAttempt;
 
