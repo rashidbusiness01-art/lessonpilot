@@ -45,6 +45,7 @@ export default function TeacherQuizResultPage() {
   const attemptId = params.id;
 
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
+  const [dbQuestions, setDbQuestions] = useState<any[]>([]);
   const [student, setStudent] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -73,56 +74,49 @@ export default function TeacherQuizResultPage() {
         throw new Error("Please sign in as a teacher.");
       }
 
-      const { data: quizAttempt, error: attemptError } = await supabase
-        .from("quiz_attempts")
-        .select(
-          `
-          id,
-          user_id,
-          subject,
-          grade,
-          topic,
-          difficulty,
-          language,
-          score,
-          total_questions,
-          percentage,
-          answers,
-          quiz_json,
-          created_at
-        `
-        )
-        .eq("id", attemptId)
-        .single();
+      const { data: quizAttempts, error: attemptError } = await supabase
+  .from("quiz_attempts")
+  .select(`
+    id,
+    user_id,
+    quiz_id,
+    subject,
+    grade,
+    topic,
+    difficulty,
+    language,
+    score,
+    total_questions,
+    percentage,
+    created_at
+  `)
+  .eq("quiz_id", params.id)
+  .order("created_at", { ascending: false });
 
       if (attemptError) {
         throw attemptError;
       }
 
-     if (!quizAttempt) {
-  setError("Quiz result was not found.");
+    if (!quizAttempts || quizAttempts.length === 0) {
+  setError("No quiz results found.");
   setLoading(false);
   return;
 }
 
-      const typedAttempt = quizAttempt as QuizAttempt;
+      const typedAttempt = quizAttempts[0] ;
+     const { data: questionsData, error: questionsError } = await supabase
+  .from("quiz_questions")
+  .select(
+    "id, quiz_id, question, option_a, option_b, option_c, option_d, correct_answer, created_at"
+  )
+  .eq("quiz_id", params.id)
+  .order("created_at", { ascending: true });
 
-      const { data: connection, error: connectionError } = await supabase
-        .from("teacher_students")
-        .select("student_id")
-        .eq("teacher_id", user.id)
-        .eq("student_id", typedAttempt.user_id)
-        .maybeSingle();
+if (questionsError) {
+  throw questionsError;
+}
 
-      if (connectionError) {
-        throw connectionError;
-      }
-
-      if (!connection) {
-        throw new Error(
-          "You do not have permission to view this student's quiz."
-        );
-      }
+setDbQuestions(questionsData ?? []);
 
       const { data: studentProfile, error: profileError } = await supabase
         .from("profiles")
@@ -133,8 +127,14 @@ export default function TeacherQuizResultPage() {
       if (profileError) {
         throw profileError;
       }
+console.log("ATTEMPT", typedAttempt);
+console.log(
+  "ANSWERS",
+  (typedAttempt as unknown as QuizAttempt).answers
+);
+console.log("DB QUESTIONS", questionsData);
 
-      setAttempt(typedAttempt);
+      setAttempt(typedAttempt as unknown as QuizAttempt);
       setStudent(studentProfile as StudentProfile);
     } catch (loadError: unknown) {
       console.error("QUIZ RESULT ERROR:", loadError);
@@ -314,7 +314,7 @@ export default function TeacherQuizResultPage() {
                 </p>
               </div>
 
-              {questions.length === 0 ? (
+              {dbQuestions.length === 0 ? (
                 <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-10 text-center">
                   <p className="text-slate-400">
                     No question data was saved for this quiz.
@@ -322,7 +322,7 @@ export default function TeacherQuizResultPage() {
                 </div>
               ) : (
                 <div className="mt-6 space-y-5">
-                  {questions.map((question, index) => {
+                  {dbQuestions.map((question, index) => {
                     const selectedAnswer =
                       attempt.answers?.[String(question.id)];
 
@@ -388,59 +388,64 @@ export default function TeacherQuizResultPage() {
                           />
                         </div>
 
-                        <div className="mt-5 grid gap-3">
-                          {question.options?.map(
-                            (option, optionIndex) => {
-                              const isSelected =
-                                selectedAnswer === optionIndex;
+<div className="mt-5 grid gap-3">
+  {[
+    { letter: "A", text: question.option_a },
+    { letter: "B", text: question.option_b },
+    { letter: "C", text: question.option_c },
+    { letter: "D", text: question.option_d },
+  ].map((option) => {
+   const selectedAnswer = String(
+  attempt.answers?.[String(question.id)] ?? ""
+);
 
-                              const isCorrectOption =
-                                question.correctAnswer === optionIndex;
+    const isSelected = selectedAnswer === option.letter;
+    const isCorrectOption =
+      question.correct_answer === option.letter;
 
-                              let optionClass =
-                                "border-white/10 bg-slate-900/60 text-slate-300";
+    let optionClass =
+      "border-white/10 bg-slate-900/60 text-slate-300";
 
-                              if (isCorrectOption) {
-                                optionClass =
-                                  "border-emerald-400/40 bg-emerald-400/10 text-emerald-200";
-                              } else if (isSelected) {
-                                optionClass =
-                                  "border-red-400/40 bg-red-400/10 text-red-200";
-                              }
+    if (isCorrectOption) {
+      optionClass =
+        "border-emerald-400/40 bg-emerald-400/10 text-emerald-200";
+    } else if (isSelected) {
+      optionClass =
+        "border-red-400/40 bg-red-400/10 text-red-200";
+    }
 
-                              return (
-                                <div
-                                  key={`${question.id}-${optionIndex}`}
-                                  className={`flex items-start gap-3 rounded-2xl border p-4 ${optionClass}`}
-                                >
-                                  <span className="font-bold">
-                                    {String.fromCharCode(
-                                      65 + optionIndex
-                                    )}
-                                    .
-                                  </span>
+    return (
+      <div
+        key={option.letter}
+        className={`rounded-2xl border p-4 ${optionClass}`}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <p>
+            <span className="mr-3 font-bold">
+              {option.letter}.
+            </span>
 
-                                  <span className="flex-1">
-                                    {option}
-                                  </span>
+            {option.text}
+          </p>
 
-                                  {isCorrectOption && (
-                                    <span className="text-sm font-semibold text-emerald-300">
-                                      Correct
-                                    </span>
-                                  )}
+          <div className="flex gap-2 text-xs font-semibold">
+            {isSelected && (
+              <span className="rounded-full border border-white/15 px-2 py-1">
+                Student answer
+              </span>
+            )}
 
-                                  {isSelected &&
-                                    !isCorrectOption && (
-                                      <span className="text-sm font-semibold text-red-300">
-                                        Selected
-                                      </span>
-                                    )}
-                                </div>
-                              );
-                            }
-                          )}
-                        </div>
+            {isCorrectOption && (
+              <span className="rounded-full border border-emerald-400/30 px-2 py-1">
+                Correct
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  })}
+</div>
 
                         {question.explanation && (
                           <div className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.07] p-5">
