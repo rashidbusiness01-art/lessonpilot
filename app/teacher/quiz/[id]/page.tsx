@@ -86,6 +86,8 @@ export default function TeacherQuizResultPage() {
     difficulty,
     language,
     score,
+    answers,
+    quiz_json,
     total_questions,
     percentage,
     created_at
@@ -136,8 +138,13 @@ console.log("DB QUESTIONS", questionsData);
 
       setAttempt(typedAttempt as unknown as QuizAttempt);
       setStudent(studentProfile as StudentProfile);
-    } catch (loadError: unknown) {
-      console.error("QUIZ RESULT ERROR:", loadError);
+      } catch (loadError: unknown) {
+
+    console.error(
+  "QUIZ RESULT ERROR FULL:",
+  JSON.stringify(loadError, null, 2),
+  loadError
+);
 
       const message =
         typeof loadError === "object" &&
@@ -157,17 +164,14 @@ console.log("DB QUESTIONS", questionsData);
     return attempt?.quiz_json?.questions ?? [];
   }, [attempt]);
 
-  const correctCount = useMemo(() => {
-    if (!attempt) return 0;
 
-    return questions.reduce((total, question) => {
-      const selectedAnswer = attempt.answers?.[String(question.id)];
+const correctCount = Number(attempt?.score ?? 0);
 
-      return total + (selectedAnswer === question.correctAnswer ? 1 : 0);
-    }, 0);
-  }, [attempt, questions]);
+const incorrectCount = Math.max(
+  dbQuestions.length - correctCount,
+  0
+);
 
-  const incorrectCount = Math.max(questions.length - correctCount, 0);
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-slate-950 text-white">
@@ -277,7 +281,7 @@ console.log("DB QUESTIONS", questionsData);
             <section className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
                 label="Total questions"
-                value={String(questions.length)}
+                value={String(dbQuestions.length)}
               />
 
               <StatCard
@@ -323,20 +327,34 @@ console.log("DB QUESTIONS", questionsData);
               ) : (
                 <div className="mt-6 space-y-5">
                   {dbQuestions.map((question, index) => {
-                    const selectedAnswer =
-                      attempt.answers?.[String(question.id)];
+                    console.log("QUESTION ID:", question.id);
+                    console.log("ATTEMPT ANSWERS:", attempt.answers);
+const selectedAnswer = String(
+  attempt.answers?.[String(question.id)] ?? ""
+)
+  .trim()
+  .toUpperCase();
 
-                    const isCorrect =
-                      selectedAnswer === question.correctAnswer;
+const correctAnswer = String(question.correct_answer ?? "")
+  .trim()
+  .toUpperCase();
 
-                    const selectedText =
-                      typeof selectedAnswer === "number"
-                        ? question.options?.[selectedAnswer]
-                        : undefined;
+const isCorrect = selectedAnswer === correctAnswer;
 
-                    const correctText =
-                      question.options?.[question.correctAnswer];
+const optionMap: Record<string, string> = {
+  A: question.option_a ?? "",
+  B: question.option_b ?? "",
+  C: question.option_c ?? "",
+  D: question.option_d ?? "",
+};
 
+const selectedText = selectedAnswer
+  ? `${selectedAnswer}. ${optionMap[selectedAnswer] ?? ""}`
+  : undefined;
+
+const correctText = correctAnswer
+  ? `${correctAnswer}. ${optionMap[correctAnswer] ?? ""}`
+  : undefined;
                     return (
                       <article
                         key={`${question.id}-${index}`}

@@ -33,7 +33,88 @@ export default function CreateQuizPage() {
     { ...emptyQuestion },
   ]);
   const [saving, setSaving] = useState(false);
+const [aiOpen, setAiOpen] = useState(false);
+const [aiLoading, setAiLoading] = useState(false);
 
+const [aiSubject, setAiSubject] = useState("");
+const [aiGrade, setAiGrade] = useState("");
+const [aiTopic, setAiTopic] = useState("");
+const [aiDifficulty, setAiDifficulty] = useState("Medium");
+const [aiQuestionCount, setAiQuestionCount] = useState(5);
+const [aiLanguage, setAiLanguage] = useState("English");
+
+async function generateQuizWithAI() {
+  if (!aiSubject.trim() || !aiGrade.trim() || !aiTopic.trim()) {
+    alert("Please enter Subject, Grade and Topic.");
+    return;
+  }
+
+  try {
+    setAiLoading(true);
+
+    const response = await fetch("/api/quiz", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        subject: aiSubject.trim(),
+        grade: aiGrade.trim(),
+        topic: aiTopic.trim(),
+        difficulty: aiDifficulty,
+        questionCount: aiQuestionCount,
+        language: aiLanguage,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data?.error || "Quiz generation failed.");
+    }
+
+    const generatedQuiz = data.quiz;
+
+    if (!generatedQuiz || !Array.isArray(generatedQuiz.questions)) {
+      throw new Error("Invalid quiz data received.");
+    }
+
+    if (generatedQuiz.title) {
+      setTitle(generatedQuiz.title);
+    }
+
+    const generatedQuestions: QuestionForm[] =
+      generatedQuiz.questions.map((item: any) => {
+        const options = Array.isArray(item.options) ? item.options : [];
+
+        const correctIndex = Number(item.correctAnswer ?? 0);
+
+        const letters: CorrectAnswer[] = ["A", "B", "C", "D"];
+
+        return {
+          question: item.question ?? "",
+          optionA: options[0] ?? "",
+          optionB: options[1] ?? "",
+          optionC: options[2] ?? "",
+          optionD: options[3] ?? "",
+          correctAnswer: letters[correctIndex] ?? "A",
+        };
+      });
+
+    setQuestions(generatedQuestions);
+    setAiOpen(false);
+  } catch (error) {
+    console.error("AI QUIZ GENERATION ERROR:", error);
+
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Quiz could not be generated."
+    );
+  } finally {
+    setAiLoading(false);
+  }
+}
   function updateQuestion(
     index: number,
     field: keyof QuestionForm,
