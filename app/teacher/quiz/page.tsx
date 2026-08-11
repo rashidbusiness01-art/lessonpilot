@@ -163,10 +163,17 @@ export default function TeacherQuizPage() {
                   </div>
 
                   <div className="flex gap-3">
-
+<button
+  onClick={() =>
+    router.push(`/teacher/quiz/${quiz.id}/assign`)
+  }
+  className="rounded-lg bg-violet-500 px-4 py-2 font-semibold text-white"
+>
+  Assign
+</button>
                     <button
                       onClick={() =>
-                        router.push(`/teacher/quiz/${quiz.id}`)
+                        router.push(`/teacher/quiz/${quiz.id}/view`)
                       }
                       className="rounded-lg bg-cyan-500 px-4 py-2 font-semibold text-black"
                     >

@@ -258,7 +258,95 @@ async function generateQuizWithAI() {
             Add questions, answer options and the correct answer.
           </p>
         </div>
+{/* AI Quiz Generator */}
+<section className="mt-8 rounded-3xl border border-cyan-400/20 bg-slate-900 p-6">
+  <div className="flex items-center justify-between gap-4">
+    <div>
+      <p className="text-sm font-semibold text-cyan-300">
+        ✨ AI Quiz Generator
+      </p>
 
+      <p className="mt-1 text-sm text-slate-400">
+        Generate a complete quiz with AI in seconds.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => setAiOpen((current) => !current)}
+      className="rounded-xl bg-cyan-400 px-5 py-3 font-semibold text-slate-950 hover:bg-cyan-300"
+    >
+      {aiOpen ? "Close" : "Generate with AI"}
+    </button>
+  </div>
+  {aiOpen && (
+  <div className="mt-6 grid gap-4 md:grid-cols-2">
+    <input
+      type="text"
+      placeholder="Subject — e.g. Biology"
+      value={aiSubject}
+      onChange={(e) => setAiSubject(e.target.value)}
+      className="rounded-xl border border-white/10 bg-slate-950 p-3 text-white outline-none focus:border-cyan-400"
+    />
+
+    <input
+      type="text"
+      placeholder="Grade — e.g. Grade 8"
+      value={aiGrade}
+      onChange={(e) => setAiGrade(e.target.value)}
+      className="rounded-xl border border-white/10 bg-slate-950 p-3 text-white outline-none focus:border-cyan-400"
+    />
+
+    <input
+      type="text"
+      placeholder="Topic — e.g. Photosynthesis"
+      value={aiTopic}
+      onChange={(e) => setAiTopic(e.target.value)}
+      className="rounded-xl border border-white/10 bg-slate-950 p-3 text-white outline-none focus:border-cyan-400"
+    />
+
+    <select
+      value={aiDifficulty}
+      onChange={(e) => setAiDifficulty(e.target.value)}
+      className="rounded-xl border border-white/10 bg-slate-950 p-3 text-white"
+    >
+      <option value="Easy">Easy</option>
+      <option value="Medium">Medium</option>
+      <option value="Hard">Hard</option>
+    </select>
+
+    <select
+      value={aiQuestionCount}
+      onChange={(e) => setAiQuestionCount(Number(e.target.value))}
+      className="rounded-xl border border-white/10 bg-slate-950 p-3 text-white"
+    >
+      <option value={3}>3 Questions</option>
+      <option value={5}>5 Questions</option>
+      <option value={10}>10 Questions</option>
+    </select>
+
+    <select
+      value={aiLanguage}
+      onChange={(e) => setAiLanguage(e.target.value)}
+      className="rounded-xl border border-white/10 bg-slate-950 p-3 text-white"
+    >
+      <option value="English">English</option>
+      <option value="Azerbaijani">Azerbaijani</option>
+      <option value="Russian">Russian</option>
+      <option value="Turkish">Turkish</option>
+    </select>
+
+    <button
+      type="button"
+      onClick={generateQuizWithAI}
+      disabled={aiLoading}
+      className="rounded-xl bg-cyan-400 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 md:col-span-2"
+    >
+      {aiLoading ? "Generating Quiz..." : "✨ Generate Quiz"}
+    </button>
+  </div>
+)}
+</section>
         <section className="mt-8 rounded-3xl border border-white/10 bg-slate-900 p-6">
           <label className="block text-sm text-slate-400">
             Quiz title
