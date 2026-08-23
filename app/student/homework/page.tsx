@@ -75,7 +75,9 @@ export default function StudentHomeworkPage() {
           )
           .eq("student_id", user.id)
           .order("assigned_at", { ascending: false });
-
+console.log("CURRENT STUDENT ID:", user.id);
+console.log("QUIZ ASSIGNMENTS:", quizAssignmentData);
+console.log("QUIZ ASSIGNMENT ERROR:", quizAssignmentError);
       if (quizAssignmentError) throw quizAssignmentError;
 
       const results: AssignedQuiz[] = [];
